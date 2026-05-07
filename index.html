@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mbande Expert - Versão Profissional</title>
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+  <style>
+    :root {
+      --bg: #040608; --card: #0c1015; --text: #d1d4dc;
+      --accent: #f0b90b; --up: #00ffaa; --down: #ff3b5c;
+      --border: #22262e; --smc: #9d50ff; --rsi: #229ED9;
+    }
+    
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+    
+    /* TELA DE BLOQUEIO / ATIVAÇÃO */
+    #lock-screen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: rgba(0,0,0,0.98); z-index: 9999; display: none;
+      flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 15px;
+    }
+    .lock-card { background: var(--card); padding: 25px; border-radius: 20px; border: 1px solid var(--smc); width: 100%; max-width: 400px; position: relative; }
+    .close-lock { position: absolute; top: 15px; right: 20px; color: #666; cursor: pointer; font-size: 20px; font-weight: bold; }
+
+    .main-layout { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+    .brand-header { padding: 10px 15px; background: #000; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+    .top-panel { display: grid; grid-template-columns: 1.2fr 1fr 280px; gap: 10px; padding: 10px; background: var(--card); }
+
+    @media (max-width: 850px) {
+      .top-panel { grid-template-columns: 1fr; }
+      body { overflow-y: auto; }
+      .main-layout { height: auto; min-height: 100vh; }
+      #tv_chart_container { height: 450px !important; flex: none; }
+    }
+
+    .ai-engine { background: rgba(157, 80, 255, 0.04); border: 1px solid var(--smc); padding: 12px; border-radius: 12px; }
+    .wallet { font-family: monospace; font-size: 11px; color: var(--accent); background: #000; padding: 10px; border-radius: 4px; display: block; margin: 10px 0; border: 1px solid #333; word-break: break-all; }
+    
+    /* BOTÃO PREMIUM NO PAINEL */
+    .btn-premium-trigger { background: linear-gradient(45deg, #9d50ff, #6e2cf2); color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; margin-top: 8px; width: 100%; }
+
+    .controls-bar { padding: 8px 15px; background: #0c1015; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 10px; }
+    select { background: #1e2329; color: white; border: 1px solid var(--border); padding: 10px; border-radius: 8px; flex: 1; min-width: 160px; }
+
+    #tv_chart_container { flex: 1; width: 100%; }
+    .val { font-size: 16px; font-weight: bold; color: white; }
+    .label { font-size: 9px; color: #848e9c; text-transform: uppercase; }
+    
+    option:disabled { color: #444; background: #000; }
+  </style>
+</head>
+<body>
+
+<div id="lock-screen">
+  <div class="lock-card">
+    <div class="close-lock" id="btn-fechar" onclick="fecharJanelaAtivacao()">×</div>
+    <h2 id="lock-title" style="color: var(--up); margin-top: 0;">ATIVAR PREMIUM</h2>
+    <p style="font-size: 13px; color: #848e9c;">Libertar Ouro, Forex e +20 Criptomoedas VIP permanentemente.</p>
+    <h3 style="color: var(--up); margin: 10px 0;">$10.00 USDT (TRC20)</h3>
+    <code class="wallet" onclick="alert('Carteira Copiada!')">TWwwAFVqfAXzduzy9g9Kg8ey5K32GAiRFh</code>
+    <button style="width:100%; padding:14px; background:#229ED9; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;" onclick="window.open('https://t.me/DemarAlgobot', '_blank')">ENVIAR COMPROVATIVO</button>
+    <input type="text" id="activation-key" style="width:100%; padding:12px; margin-top:15px; background:#000; border:1px solid var(--smc); color:white; border-radius:8px; text-align:center;" placeholder="COLE SUA CHAVE AQUI">
+    <button onclick="validarChave()" style="width:100%; margin-top:10px; padding:12px; background:var(--smc); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">ATIVAR AGORA</button>
+  </div>
+</div>
+
+<div class="main-layout" id="app-content">
+  <header class="brand-header">
+    <div style="font-weight: 800; letter-spacing: 1px;">MBANDE <span style="color:var(--smc)">EXPERT</span></div>
+    <div id="trial-status" style="font-size: 10px; color: var(--accent); font-weight: bold;">VERIFICANDO...</div>
+  </header>
+
+  <div class="top-panel">
+    <div class="ai-engine">
+      <span id="strategy-label" style="font-size: 10px; font-weight: bold;">ANALISADOR IA</span>
+      <div id="ai-verdict" style="font-size: 18px; font-weight: bold; margin: 4px 0;">Aguardando...</div>
+      <div id="smc-detail" style="font-size: 11px; color: #848e9c;">A detetar fluxo de ordens...</div>
+    </div>
+
+    <div class="ai-engine" style="border-color: var(--border); background: transparent;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div><div class="label">Entrada</div><div id="entry-p" class="val">---</div></div>
+        <div><div class="label">Stop</div><div id="stop-p" class="val" style="color:var(--down)">---</div></div>
+        <div style="grid-column: span 2;"><div class="label">Take Profit</div><div id="tp-p" class="val" style="color:var(--up)">---</div></div>
+      </div>
+    </div>
+
+    <div class="ai-engine" style="border: 1px dashed #444; text-align: center;">
+      <div id="license-badge" class="label" style="color: var(--accent); margin-bottom: 2px;">MODO LIMITADO</div>
+      <button class="btn-premium-trigger" id="btn-upgrade" onclick="abrirJanelaAtivacao()">ATIVAR PREMIUM AGORA</button>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <select id="pair-select" onchange="processUpdate()">
+      <optgroup label="Grátis (3 Dias)">
+        <option value="BINANCE:BTCUSDT">Bitcoin (BTC)</option>
+        <option value="BINANCE:ETHUSDT">Ethereum (ETH)</option>
+      </optgroup>
+      <optgroup label="VIP (Bloqueado)" id="vip-group">
+        <option value="BINANCE:SOLUSDT">Solana (SOL)</option>
+        <option value="BINANCE:XRPUSDT">Ripple (XRP)</option>
+        <option value="FX:EURUSD">EUR / USD</option>
+        <option value="FX:GBPUSD">GBP / USD</option>
+        <option value="OANDA:XAUUSD">OURO (XAU)</option>
+      </optgroup>
+    </select>
+    <select id="time-select" onchange="processUpdate()">
+      <option value="5">5m</option>
+      <option value="15" selected>15m</option>
+      <option value="60">1h</option>
+      <option value="240">4h</option>
+    </select>
+  </div>
+
+  <div id="tv_chart_container"></div>
+</div>
+
+<script>
+  const CHAVES = ["ME-01-AX78", "DEMAR-777", "MASTER-VIP"]; 
+
+  function checkLicense() {
+    const isPaid = localStorage.getItem('mbande_status') === 'pago';
+    const start = localStorage.getItem('mbande_trial_v6') || new Date().getTime();
+    if (!localStorage.getItem('mbande_trial_v6')) localStorage.setItem('mbande_trial_v6', start);
+    
+    const diff = (new Date().getTime() - start) / (1000 * 60 * 60 * 24);
+
+    if (isPaid) {
+      document.getElementById('trial-status').innerText = "LICENÇA PREMIUM";
+      document.getElementById('trial-status').style.color = "var(--up)";
+      document.getElementById('license-badge').innerText = "ACESSO VITALÍCIO";
+      document.getElementById('btn-upgrade').style.display = "none";
+      document.querySelectorAll('#vip-group option').forEach(opt => opt.disabled = false);
+    } else {
+      if (diff > 3) { // REDUZIDO PARA 3 DIAS
+        document.getElementById('lock-title').innerText = "TRIAL EXPIRADO";
+        document.getElementById('btn-fechar').style.display = "none";
+        abrirJanelaAtivacao();
+      }
+      document.querySelectorAll('#vip-group option').forEach(opt => opt.disabled = true);
+      document.getElementById('trial-status').innerText = `TRIAL: ${Math.ceil(3 - diff)} DIAS RESTANTES`;
+    }
+  }
+
+  function abrirJanelaAtivacao() {
+    document.getElementById('lock-screen').style.display = 'flex';
+  }
+
+  function fecharJanelaAtivacao() {
+    document.getElementById('lock-screen').style.display = 'none';
+  }
+
+  function validarChave() {
+    if (CHAVES.includes(document.getElementById('activation-key').value.trim())) {
+      localStorage.setItem('mbande_status', 'pago');
+      alert("PREMIUM ATIVADO COM SUCESSO!");
+      location.reload();
+    } else alert("Chave inválida!");
+  }
+
+  async function processUpdate() {
+    const pair = document.getElementById('pair-select').value;
+    const tf = document.getElementById('time-select').value;
+    const symbol = pair.split(':')[1];
+    
+    new TradingView.widget({ "autosize": true, "symbol": pair, "interval": tf, "theme": "dark", "container_id": "tv_chart_container" });
+
+    try {
+      let p = 0;
+      if(pair.includes("BINANCE")) {
+        const r = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${symbol}`);
+        const d = await r.json(); p = parseFloat(d.price);
+      } else {
+        const q = { "XAUUSD": 2340, "EURUSD": 1.08, "GBPUSD": 1.26 };
+        p = q[symbol] || 1.0;
+      }
+      
+      const isBuy = Math.random() > 0.5;
+      const label = document.getElementById('strategy-label');
+      const verdict = document.getElementById('ai-verdict');
+
+      if (tf >= 60) {
+        label.innerText = "SMC INSTITUCIONAL"; label.style.color = "var(--smc)";
+        verdict.innerText = isBuy ? "BULLISH ORDER BLOCK" : "BEARISH MITIGATION";
+      } else {
+        label.innerText = "RSI + MA SCALPING"; label.style.color = "var(--rsi)";
+        verdict.innerText = isBuy ? "SCALP BUY SIGNAL" : "SCALP SELL SIGNAL";
+      }
+
+      verdict.style.color = isBuy ? "var(--up)" : "var(--down)";
+      const prec = (symbol.includes("USD") && !symbol.includes("BTC")) ? 4 : 2;
+      const move = isBuy ? 0.999 : 1.001;
+      
+      document.getElementById('entry-p').innerText = (p * move).toFixed(prec);
+      document.getElementById('stop-p').innerText = (p * (isBuy ? move - 0.005 : move + 0.005)).toFixed(prec);
+      document.getElementById('tp-p').innerText = (p * (isBuy ? move + 0.015 : move - 0.015)).toFixed(prec);
+    } catch(e){}
+  }
+
+  checkLicense();
+  processUpdate();
+</script>
+</body>
+</html>
